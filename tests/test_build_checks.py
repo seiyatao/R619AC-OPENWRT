@@ -22,10 +22,10 @@ class BuildChecksTest(unittest.TestCase):
         self.write(".config", self.config)
         self.write("target/linux/ipq40xx/Makefile", "KERNEL_PATCHVER:=6.12\n")
         self.write("target/linux/generic/kernel-6.12",
-                   "LINUX_VERSION-6.12 = .113\n"
-                   "LINUX_KERNEL_HASH-6.12.113 = e09b6727e5c521253f0d41694900b9c38fb7604db7d35238a8197aa9f7de2428\n")
+                   "LINUX_VERSION-6.12 = .122\n"
+                   "LINUX_KERNEL_HASH-6.12.122 = 9996dbb27157f37ead16b49d64fef540a5a49e87165aeb129dd088d1dfc18f3a\n")
         self.write("feeds/packages/lang/golang/golang-values.mk", "GO_DEFAULT_VERSION:=1.27\n")
-        self.write("feeds/packages/lang/golang/golang1.27/Makefile", "GO_VERSION_PATCH:=3\n")
+        self.write("feeds/packages/lang/golang/golang1.27/Makefile", "GO_VERSION_PATCH:=5\n")
         self.write("package/feeds/passwall_packages/xray-core/Makefile", "PKG_VERSION:=26.10.21\n")
         self.write("feeds/passwall_luci/luci-app-passwall/po/zh_Hans/passwall.po", 'msgid "test"\n')
         self.write("feeds/packages/net/samba4/Makefile",
@@ -57,11 +57,16 @@ class BuildChecksTest(unittest.TestCase):
         packages = dict.fromkeys(re.findall(r"^CONFIG_PACKAGE_(.+)=y$", self.config, re.M), "1.0-r1")
         packages.update({
             "apk-mbedtls": "3.0.3-r1",
-            "kernel": "6.12.113~0123456789abcdef-r1",
-            "uhttpd": "2026.08.24~373145f7-r1",
-            "odhcpd-ipv6only": "2026.06.29~5d7be43f-r1",
-            "libopenssl3": "3.5.9-r1",
-            "libmbedtls21": "3.6.7-r1",
+            "kernel": "6.12.122~0123456789abcdef-r1",
+            "uhttpd": "2026.11.05~93b05e0b-r3",
+            "uhttpd-mod-ubus": "2026.11.05~93b05e0b-r3",
+            "odhcpd-ipv6only": "2026.12.14~f2d9ebda-r1",
+            "wpad-openssl": "2025.08.26~ca266cc2-r11",
+            "dnsmasq-full": "2.93-r6",
+            "busybox": "1.37.0-r8",
+            "dropbear": "2026.95-r2",
+            "libopenssl3": "3.5.10-r1",
+            "libmbedtls21": "3.6.8-r1",
             "xray-core": "26.10.21-r1",
             "luci-app-passwall": "26.10.22-r2",
             "samba4-server": "4.22.11-r1",
@@ -81,18 +86,33 @@ class BuildChecksTest(unittest.TestCase):
         result = self.run_check()
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_release_feeds_and_kernel_are_preserved(self):
+        feeds = ("src-git packages https://git.openwrt.org/feed/packages.git^68f46d5b72031fee03fb43cce1ec09899c4e7dc2\n"
+                 "src-git luci https://git.openwrt.org/project/luci.git^4574ce50db23612dffab7edd4ea2c3ac4bdc72c6\n")
+        self.write("feeds.conf.default", feeds)
+        kernel = self.root / "target/linux/generic/kernel-6.12"
+        original = kernel.read_bytes()
+        for _ in range(2):
+            subprocess.run([BASH, (REPO / "diy-part1.sh").as_posix()], cwd=self.root,
+                           check=True, capture_output=True, timeout=15)
+        updated = (self.root / "feeds.conf.default").read_text(encoding="utf-8")
+        self.assertTrue(updated.endswith(feeds))
+        self.assertEqual(updated.count("src-git passwall_packages "), 1)
+        self.assertEqual(updated.count("src-git passwall_luci "), 1)
+        self.assertEqual(kernel.read_bytes(), original)
+
     def test_missing_lucky_is_rejected(self):
         self.write(".config", self.config.replace("CONFIG_PACKAGE_luci-app-lucky=y", ""))
         self.assertNotEqual(self.run_check().returncode, 0)
 
     def test_old_kernel_source_is_rejected(self):
-        self.write("target/linux/generic/kernel-6.12", "LINUX_VERSION-6.12 = .112\n")
+        self.write("target/linux/generic/kernel-6.12", "LINUX_VERSION-6.12 = .113\n")
         result = self.run_check()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("6.12.113", result.stderr)
+        self.assertIn("6.12.122", result.stderr)
 
     def test_unapproved_kernel_source_is_rejected(self):
-        self.write("target/linux/generic/kernel-6.12", "LINUX_VERSION-6.12 = .114\n")
+        self.write("target/linux/generic/kernel-6.12", "LINUX_VERSION-6.12 = .123\n")
         self.assertNotEqual(self.run_check().returncode, 0)
 
     def test_wrong_kernel_branch_is_rejected(self):
@@ -101,7 +121,7 @@ class BuildChecksTest(unittest.TestCase):
 
     def test_wrong_kernel_hash_is_rejected(self):
         self.write("target/linux/generic/kernel-6.12",
-                   "LINUX_VERSION-6.12 = .113\nLINUX_KERNEL_HASH-6.12.113 = wrong\n")
+                   "LINUX_VERSION-6.12 = .122\nLINUX_KERNEL_HASH-6.12.122 = wrong\n")
         self.assertNotEqual(self.run_check().returncode, 0)
 
     def test_missing_chinese_source_is_rejected(self):
@@ -113,7 +133,7 @@ class BuildChecksTest(unittest.TestCase):
         self.assertNotEqual(self.run_check().returncode, 0)
 
     def test_old_go_is_rejected(self):
-        self.write("feeds/packages/lang/golang/golang1.27/Makefile", "GO_VERSION_PATCH:=1\n")
+        self.write("feeds/packages/lang/golang/golang1.27/Makefile", "GO_VERSION_PATCH:=3\n")
         self.assertNotEqual(self.run_check().returncode, 0)
 
     def test_invalid_passwall_repository_is_rejected(self):
@@ -147,13 +167,13 @@ class BuildChecksTest(unittest.TestCase):
         self.assertNotEqual(self.run_check("firmware").returncode, 0)
 
     def test_manifest_wrong_kernel_is_rejected(self):
-        for version in ("6.12.112~0123456789abcdef-r1", "6.12.114~0123456789abcdef-r1",
+        for version in ("6.12.113~0123456789abcdef-r1", "6.12.123~0123456789abcdef-r1",
                         "6.18.60~0123456789abcdef-r1"):
             with self.subTest(version=version):
                 self.manifest(versions={"kernel": version})
                 result = self.run_check("firmware")
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn("6.12.113", result.stderr)
+                self.assertIn("6.12.122", result.stderr)
 
     @unittest.skipUnless(shutil.which("dpkg"), "安全版本比较在 Linux CI 中运行")
     def test_expected_manifest_passes(self):
@@ -161,10 +181,33 @@ class BuildChecksTest(unittest.TestCase):
         result = self.run_check("firmware")
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_missing_ubus_module_is_rejected(self):
+        self.manifest(omit="uhttpd-mod-ubus")
+        result = self.run_check("firmware")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("uhttpd-mod-ubus", result.stderr)
+
+    def test_wrong_security_snapshot_is_rejected(self):
+        for package, version in (("uhttpd", "2026.08.24~373145f7-r1"),
+                                 ("uhttpd-mod-ubus", "2026.11.05~ffffffff-r3"),
+                                 ("odhcpd-ipv6only", "2026.06.29~5d7be43f-r1"),
+                                 ("wpad-openssl", "2025.08.26~ca266cc2-r6")):
+            with self.subTest(package=package):
+                self.manifest(versions={package: version})
+                result = self.run_check("firmware")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(package, result.stderr)
+
     @unittest.skipUnless(shutil.which("dpkg"), "安全版本比较在 Linux CI 中运行")
-    def test_old_webserver_is_rejected(self):
-        self.manifest(versions={"uhttpd": "2025.07.06~7e64e8ba-r4"})
-        self.assertNotEqual(self.run_check("firmware").returncode, 0)
+    def test_old_security_packages_are_rejected(self):
+        for package, version in (("dnsmasq-full", "2.93-r5"), ("dropbear", "2025.89-r3"),
+                                 ("busybox", "1.37.0-r6"), ("libopenssl3", "3.5.9-r1"),
+                                 ("libmbedtls21", "3.6.7-r1")):
+            with self.subTest(package=package):
+                self.manifest(versions={package: version})
+                result = self.run_check("firmware")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(package, result.stderr)
 
     @unittest.skipUnless(shutil.which("dpkg"), "安全版本比较在 Linux CI 中运行")
     def test_old_samba_manifest_is_rejected(self):

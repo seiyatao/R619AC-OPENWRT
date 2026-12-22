@@ -1,7 +1,7 @@
 #=============================================================
 # R619AC (竞斗云2.0) OpenWRT 25.12 自动编译
 # 基于 P3TERX/Actions-OpenWrt 模板
-# 源码：OpenWRT 官方 v25.12.6，仅移植 6.12.113 内核补丁
+# 源码：OpenWrt 官方 v25.12.7，使用发行版内核及配套 feeds
 # 科学上网：Passwall
 #=============================================================
 
@@ -38,7 +38,7 @@ on:
 
 env:
   REPO_URL: https://git.openwrt.org/openwrt/openwrt.git
-  REPO_BRANCH: v25.12.6
+  REPO_BRANCH: v25.12.7
   FEEDS_CONF: feeds.conf.default
   CONFIG_FILE: .config
   DIY_P1_SH: diy-part1.sh
@@ -124,7 +124,6 @@ jobs:
         {
           echo "R619AC build repo: $GITHUB_SHA"
           echo "OpenWrt: $REPO_BRANCH $(git rev-parse HEAD)"
-          echo 'Kernel backport: 8303e9b2a004a6c3754aaa1edb32cfc7c0cfe55b (generic/ipq40xx only)'
           cat target/linux/generic/kernel-6.12
           for feed in packages luci routing telephony video passwall_luci passwall_packages; do
             echo "$feed: $(git -C "feeds/$feed" rev-parse HEAD)"
@@ -132,7 +131,7 @@ jobs:
           for package in lucky; do
             echo "$package: $(git -C "package/$package" rev-parse HEAD)"
           done
-          echo 'Go: 1.27.3 (official packages feed)'
+          echo 'Go: 1.27.5 (official packages feed)'
           echo 'Samba: 4.22.11 (same-branch security update; patches/packages/100-samba-4.22.11.patch)'
           sha256sum "$GITHUB_WORKSPACE"/patches/packages/*.patch \
             "$GITHUB_WORKSPACE"/patches/openwrt/*.patch
@@ -206,27 +205,28 @@ jobs:
       id: tag
       if: steps.organize.outputs.status == 'success' && env.UPLOAD_RELEASE == 'true' && !cancelled()
       run: |
-        echo "release_tag=25.12.6-kernel-6.12.113-test_$(date +"%Y.%m.%d-%H%M")" >> $GITHUB_OUTPUT
+        echo "release_tag=${REPO_BRANCH#v}-test_$(date +"%Y.%m.%d-%H%M")" >> $GITHUB_OUTPUT
         touch release.txt
         echo "## R619AC OpenWRT 固件" >> release.txt
         echo "" >> release.txt
         echo "- 源码：OpenWRT 官方 ${{ env.REPO_BRANCH }}" >> release.txt
-        echo "- 内核：仅移植官方 6.12.113 更新及 generic/ipq40xx 配套补丁；其余基线恢复为 012d8f7。" >> release.txt
+        echo "- 内核：官方发行版 Linux 6.12.122，使用配套驱动，不再回移内核补丁。" >> release.txt
         echo "- 设备：P&W R619AC 128M" >> release.txt
         echo "- 编译时间：$(date +"%Y-%m-%d %H:%M")" >> release.txt
         echo "- 包含：Passwall + LuCI 中文 + 基础工具" >> release.txt
-        echo "- 状态：25.12 迁移测试版，编译及组件校验不等于实机验收通过。" >> release.txt
+        echo "- 状态：自编译预发布版，编译及组件校验不等于实机验收通过。" >> release.txt
         echo "" >> release.txt
         echo "### 刷机建议" >> release.txt
         echo "" >> release.txt
         echo "1. 仅适用于 R619AC 128M，先备份配置、Lucky 数据及 Passwall 自定义规则，备好恢复固件和 OpBoot。" >> release.txt
-        echo "2. OpBoot 首次安装、救援及 24.10 跨版本迁移：先刷官方原始精简版 25.12.6 factory.ubi 打底，再从官方 LuCI 保留基础配置刷本 Release 的 sysupgrade.bin。" >> release.txt
+        echo "2. OpBoot 首次安装、救援及 24.10 跨版本迁移：先刷官方原始精简版 ${REPO_BRANCH#v} factory.ubi 打底，再从官方 LuCI 保留基础配置刷本 Release 的 sysupgrade.bin。" >> release.txt
         echo "3. 已正常运行本仓库 25.12 的同分支升级可使用 LuCI；镜像校验不通过时不要强制升级。" >> release.txt
         echo "4. 旧配置应分项恢复，旧 IPK、24.10 软件源及内核模块不能复用；详细文件、官方链接和步骤见 README。" >> release.txt
-        echo "   本版不是官方原版 25.12.6；不能混装官方 6.12.112 内核模块，也不要强制忽略依赖或整机执行 apk upgrade。" >> release.txt
+        echo "   仅安装与本固件内核 ABI 匹配的模块，不要强制忽略依赖或整机执行 apk upgrade。" >> release.txt
         echo "5. 验证 LAN/WAN、双频 WiFi、Passwall、Lucky、硬盘挂载、共享、DLNA 和下载。" >> release.txt
         echo "" >> release.txt
         echo "### 维护修复" >> release.txt
+        echo "- 纳入官方 uHTTPd、DNSMasq、BusyBox、无线和 SSH 安全修复，使用 Go 1.27.5 编译现有 Xray。" >> release.txt
         echo "- Samba 更新至 4.22.11，补齐同分支安全修复。" >> release.txt
         echo "- 修正无效的 Passwall 官方 APK 源，补齐 LuCI 本机 HTTPS 证书生成依赖。" >> release.txt
         echo "- Transmission 增加外接存储挂载保护，仅停用未修改的 HAProxy 默认示例服务。" >> release.txt

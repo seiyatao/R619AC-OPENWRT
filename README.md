@@ -2,9 +2,8 @@
 
 > 竞斗云2.0 (P&W R619AC 128M) 的 OpenWRT 固件自动化编译仓库
 
-当前为 **25.12.6 / 6.12.113 内核回移测试版**，以本仓库最后成功的 `012d8f7` 为基线，
-只引入官方内核更新及必要补丁，不更新 feeds、插件或其他用户态组件。
-旧版 25.12.6 / 6.12.112 已完成官方打底后的基础实机验证；本次内核回移仍需独立验收。
+当前基于 **OpenWrt 25.12.7 / Linux 6.12.122**，使用官方发行版的内核、驱动和配套 feeds，
+保留本仓库的插件选择、中文界面、无线默认值和存储保护。
 GitHub 编译、组件及版本校验通过后发布为 Pre-release，不代表实机验收通过。当前路由器不会自动升级。
 
 > **OpBoot 首次安装必读：必须先刷同版本 OpenWrt 官方原始精简固件的 `factory.ubi` 打底，
@@ -16,17 +15,17 @@ GitHub 编译、组件及版本校验通过后发布为 Pre-release，不代表�
 | 项目 | 详情 |
 |------|------|
 | **设备** | P&W R619AC 128M (竞斗云2.0) |
-| **源码** | [OpenWRT 官方](https://git.openwrt.org/openwrt/openwrt.git) `v25.12.6` 标签 |
-| **内核** | Linux `6.12.113`，仅回移官方内核补丁；本次尚未完成实机验收 |
+| **源码** | [OpenWrt 官方 `v25.12.7` 标签](https://github.com/openwrt/openwrt/releases/tag/v25.12.7) |
+| **内核** | Linux `6.12.122`，使用官方发行版内核；本次尚未完成实机验收 |
 | **架构** | Qualcomm IPQ4019 (`ipq40xx/generic` / `arm_cortex-a7_neon-vfpv4`) |
 | **包管理器** | APK；不能安装原来的 24.10 IPK 包 |
 | **默认 WiFi** | 新生成的双频热点默认开启，SSID `OpenWrt`，无密码，仅供首次配置；保留配置升级沿用原设置 |
 | **Passwall / Xray** | `26.10.22-r2` / `26.10.21`，中文与主程序同源码编译 |
-| **Go** | 官方 packages feed 的 `1.27.3`，用于编译新版 Xray |
+| **Go** | 官方 packages feed 的 `1.27.5`，用于编译 Xray |
 
 ### 新版本变化与兼容性
 
-- 主线已迁移到 OpenWrt `25.12.6`，内核更新为 Linux `6.12` 系列，不是仅替换插件。
+- 主线已迁移到 OpenWrt `25.12.7`，内核更新为 Linux `6.12` 系列，不是仅替换插件。
 - 包管理器由旧版的 opkg/IPK 改为 APK；不能复用 24.10 的软件源、IPK 或内核模块。
 - 默认使用 Bootstrap 主题，Passwall 与 Xray 版本见上表。
 - 本机曾出现直接刷入后 LAN 或后台无法访问的情况；先刷官方原版打底、再升级本仓库固件的流程已成功。
@@ -35,16 +34,13 @@ GitHub 编译、组件及版本校验通过后发布为 Pre-release，不代表�
 
 ### 本次维护修复
 
-- 主源码和构建方式恢复为 `012d8f7` 使用的官方 `v25.12.6` 标签；仅移植
-  [官方 6.12.113 更新](https://github.com/openwrt/openwrt/commit/8303e9b2a004a6c3754aaa1edb32cfc7c0cfe55b)
-  中 R619AC 所需的 24 个 `target/linux/generic`、`target/linux/ipq40xx` 文件改动。
-  不整批切换维护分支，不附带升级 uhttpd；feeds 和全部原有功能保持上一成功版本的设置。
-- 内核源码版本、下载哈希及固件 manifest 必须匹配 `6.12.113`。该内核使用新的模块 ABI，
-  不能混装官方 25.12.6 的 `6.12.112` 驱动；新增驱动须同配置编译，不要强制忽略依赖或整机执行 `apk upgrade`。
-- 此次回退不表示此前 GitHub 运行器失联的原因已经确定，也不能保证失联不会再次发生。
+- 切换到 [官方 25.12.7 安全维护版](https://github.com/openwrt/openwrt/releases/tag/v25.12.7)，移除旧内核回移补丁。
+  同时校验 uhttpd 与 uhttpd-mod-ubus，确保包含 [LuCI 后台未认证远程命令执行漏洞修复](https://github.com/openwrt/uhttpd/security/advisories/GHSA-788h-w5m4-j5xv)。
+- 内核源码版本、下载哈希及固件 manifest 必须匹配 `6.12.122`。只安装与本固件内核 ABI 匹配的驱动，
+  不要强制忽略依赖或整机执行 `apk upgrade`。
 - Samba 沿用 4.22 分支升级到 `4.22.11`，包含修复只读共享访问检查问题的安全更新；
   [CVE-2026-1933 官方说明](https://www.samba.org/samba/security/CVE-2026-1933.html)。
-  源码包使用固定 SHA256，不迁移整个 packages feed，也不引入 4.24 的跨分支变化。
+  源码包使用固定 SHA256，不引入 4.24 的跨分支变化。
 - 不再生成官方服务器不存在的 `passwall_luci` / `passwall_packages` APK 源；首次启动仅清理这两个误生成的官方地址，
   保留其他官方源和用户自建源。Passwall 及配套核心仍内置在固件中，不代表删除这些组件。
 - 补齐 `luci-ssl` / `px5g-mbedtls`，由 uhttpd 在缺少证书时生成本机自签证书；已有 uhttpd 证书不覆盖。
@@ -58,11 +54,12 @@ GitHub 编译、组件及版本校验通过后发布为 Pre-release，不代表�
 
 ### 源码固定与构建检查
 
-- 官方主源码固定发行标签，官方 packages 固定 25.12 安全维护分支的提交。
+- 官方主源码固定发行标签，所有官方 feeds 沿用该标签的 `feeds.conf.default` 固定提交。
 - Passwall、配套核心和 Lucky 均固定提交，详见 `diy-part1.sh` 和 `diy-part2.sh`。
 - SmartDNS 和其管理界面使用官方 feed，去掉旧 LEDE 分支及开机安装中文 IPK 的方式。
 - `make defconfig` 后检查必需组件，防止未知配置被静默移除。
-- 发布前检查固件 manifest 中的 `6.12.113` 内核、功能包、uhttpd、odhcpd、OpenSSL、Mbed TLS 和 Xray 版本。
+- 发布前检查固件 manifest 中的 `6.12.122` 内核、必需组件以及 uhttpd、ubus 模块、odhcpd、wpad、
+  DNSMasq、BusyBox、Dropbear、OpenSSL、Mbed TLS、Xray 等组件版本。
 - 固件附件保留 `build-sources.txt`、`build.config` 和软件包 manifest，便于追溯。
 
 ## 预装功能
@@ -126,18 +123,18 @@ GitHub 编译、组件及版本校验通过后发布为 Pre-release，不代表�
 这里的“原始精简版”指 **OpenWrt 官方发布、未加入本仓库附加插件的原版固件**，
 不是本仓库的 OpenWRT-Lite，也不是第三方修改版。以下流程仅适用于 **R619AC 128M NAND**，不要混用 64M 型号镜像。
 
-**当前 25.12.6 的官方打底文件：**
+**当前 25.12.7 的官方打底文件：**
 
 ```text
-openwrt-25.12.6-ipq40xx-generic-p2w_r619ac-128m-squashfs-factory.ubi
+openwrt-25.12.7-ipq40xx-generic-p2w_r619ac-128m-squashfs-factory.ubi
 ```
 
-- [官方下载该 factory.ubi](https://downloads.openwrt.org/releases/25.12.6/targets/ipq40xx/generic/openwrt-25.12.6-ipq40xx-generic-p2w_r619ac-128m-squashfs-factory.ubi)
-- [官方镜像目录](https://downloads.openwrt.org/releases/25.12.6/targets/ipq40xx/generic/) / [SHA256 校验清单](https://downloads.openwrt.org/releases/25.12.6/targets/ipq40xx/generic/sha256sums)
+- [官方下载该 factory.ubi](https://downloads.openwrt.org/releases/25.12.7/targets/ipq40xx/generic/openwrt-25.12.7-ipq40xx-generic-p2w_r619ac-128m-squashfs-factory.ubi)
+- [官方镜像目录](https://downloads.openwrt.org/releases/25.12.7/targets/ipq40xx/generic/) / [SHA256 校验清单](https://downloads.openwrt.org/releases/25.12.7/targets/ipq40xx/generic/sha256sums)
 - 上述官方打底文件的 SHA256：
 
 ```text
-c340a935996e43a7ba7c32dd8c23638103a05f4648e267451940f6f69053a210
+f3750539a32a277496a996a92b036e1611e6db9656319146d36816ed97eb994e
 ```
 
 1. 刷机前导出现有系统备份，单独保存 `/etc/lucky/`、Passwall 自定义规则以及挂载、共享配置；在电脑保存已知可用的恢复固件。
@@ -156,7 +153,7 @@ c340a935996e43a7ba7c32dd8c23638103a05f4648e267451940f6f69053a210
 #### 从 24.10 跨版本迁移到 25.12
 
 本仓库维护机曾在直接升级后出现无法访问，因此这里不再将“24.10 后台直接刷 25.12 自编译固件”作为推荐路径。
-请先做好旧系统备份，再按上面的 **官方 25.12.6 打底 → LuCI 保留基础配置刷本仓库固件** 的流程操作。
+请先做好旧系统备份，再按上面的 **官方 25.12.7 打底 → LuCI 保留基础配置刷本仓库固件** 的流程操作。
 
 - 无线、Passwall、挂载、共享、下载、DLNA 和 Lucky 等业务配置分项恢复并逐项验证。
 - 保留新版网络、账户、SSH 和防火墙基础配置；不要直接覆盖旧版整份备份、旧启动脚本或 `/etc/opkg/`。
@@ -200,7 +197,7 @@ c340a935996e43a7ba7c32dd8c23638103a05f4648e267451940f6f69053a210
 
 ## ⚠️ 注意事项
 
-- **OpBoot 首次安装或救援恢复必须先刷同版本官方原版 `factory.ubi` 打底，再在官方后台保留配置刷本仓库的 `sysupgrade.bin`。当前对应版本为 25.12.6。**
+- **OpBoot 首次安装或救援恢复必须先刷同版本官方原版 `factory.ubi` 打底，再在官方后台保留配置刷本仓库的 `sysupgrade.bin`。当前对应版本为 25.12.7。**
 - 不要直接用 OpBoot 首刷本仓库自编译 `factory.ubi`，也不要混用 R619AC 64M 镜像。
 - 旧版 24.10.0 官方打底经验不等于新版 25.12 的安装说明；跨版本迁移请使用上面的对应版本流程。
 - 刷机前**备份**旧的 WAN/WiFi/防火墙/科学上网节点配置

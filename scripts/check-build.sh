@@ -24,7 +24,7 @@ fail() {
 check_kernel_version() {
   local version=${1%%~*}
   version=${version%%-*}
-  test "$version" = 6.12.113 || fail '内核必须为本次核对的 6.12.113'
+  test "$version" = 6.12.122 || fail '内核必须为官方 25.12.7 的 6.12.122'
 }
 
 check_config() {
@@ -32,7 +32,7 @@ check_config() {
   grep -qx 'KERNEL_PATCHVER:=6.12' target/linux/ipq40xx/Makefile || fail '目标平台内核分支不正确'
   kernel_suffix=$(awk '$1 == "LINUX_VERSION-6.12" && $2 == "=" { print $3; exit }' target/linux/generic/kernel-6.12)
   check_kernel_version "6.12$kernel_suffix"
-  grep -qx 'LINUX_KERNEL_HASH-6.12.113 = e09b6727e5c521253f0d41694900b9c38fb7604db7d35238a8197aa9f7de2428' target/linux/generic/kernel-6.12 || fail '内核源码校验值不正确'
+  grep -Fqx 'LINUX_KERNEL_HASH-6.12.122 = 9996dbb27157f37ead16b49d64fef540a5a49e87165aeb129dd088d1dfc18f3a' target/linux/generic/kernel-6.12 || fail '内核源码校验值不正确'
   grep -qx 'CONFIG_TARGET_ipq40xx_generic_DEVICE_p2w_r619ac-128m=y' .config || fail '目标机型不正确'
   grep -qx 'CONFIG_USE_APK=y' .config || fail '必须使用原生 APK 包管理器'
   grep -qx 'CONFIG_LUCI_LANG_zh_Hans=y' .config || fail '未启用简体中文'
@@ -48,7 +48,7 @@ check_config() {
   fi
   test -s feeds/passwall_luci/luci-app-passwall/po/zh_Hans/passwall.po || fail '缺少 Passwall 中文翻译源码'
   grep -qx 'GO_DEFAULT_VERSION:=1.27' feeds/packages/lang/golang/golang-values.mk || fail 'Go 默认工具链不正确'
-  grep -qx 'GO_VERSION_PATCH:=3' feeds/packages/lang/golang/golang1.27/Makefile || fail 'Go 安全更新版本不正确'
+  grep -qx 'GO_VERSION_PATCH:=5' feeds/packages/lang/golang/golang1.27/Makefile || fail 'Go 安全更新版本不正确'
   grep -qx 'PKG_VERSION:=26.10.21' package/feeds/passwall_packages/xray-core/Makefile || fail 'Xray 版本不正确'
   test ! -e package/feeds/packages/xray-core || fail '仍有同名官方 Xray 包'
   grep -qx 'PKG_VERSION:=4.22.11' feeds/packages/net/samba4/Makefile || fail '未应用 Samba 安全更新'
@@ -64,7 +64,11 @@ check_version() {
   local package="$1" minimum="$2" version
   version=$(awk -v name="$package" '$1 == name && $2 == "-" { print $3; exit }' "$manifest")
   test -n "$version" || fail "产物缺少组件：$package"
-  version=${version%%~*}
+  # 日期快照的提交和修订号都影响安全修复，不能只比较日期或给提交哈希排序。
+  if [[ "$minimum" == *~* ]]; then
+    test "$version" = "$minimum" || fail "$package 与官方快照 $minimum 不匹配：$version"
+    return
+  fi
   dpkg --compare-versions "$version" ge "$minimum" || fail "$package 低于安全版本 $minimum"
 }
 
@@ -84,18 +88,21 @@ case "${1:-config}" in
       for package in apk-mbedtls "${required_packages[@]}"; do
         awk -v name="$package" '$1 == name && $2 == "-" { found=1 } END { exit !found }' "$manifest" || fail "产物缺少组件：$package"
       done
-      check_version uhttpd 2026.08.24
-      check_version odhcpd-ipv6only 2026.06.29
-      check_version libopenssl3 3.5.9
+      check_version uhttpd 2026.11.05~93b05e0b-r3
+      check_version uhttpd-mod-ubus 2026.11.05~93b05e0b-r3
+      check_version odhcpd-ipv6only 2026.12.14~f2d9ebda-r1
+      check_version wpad-openssl 2025.08.26~ca266cc2-r11
+      check_version dnsmasq-full 2.93-r6
+      check_version busybox 1.37.0-r8
+      check_version dropbear 2026.95-r2
+      check_version libopenssl3 3.5.10
+      check_version libmbedtls21 3.6.8
       check_version xray-core 26.10.21
       check_version luci-app-passwall 26.10.22-r2
       check_version samba4-server 4.22.11
       check_version samba4-libs 4.22.11
       check_version samba4-utils 4.22.11
       check_version transmission-daemon 4.1.3-r2
-      if grep -q '^libmbedtls21 - ' "$manifest"; then
-        check_version libmbedtls21 3.6.7
-      fi
     done
     echo '固件清单校验通过：升级镜像、必需组件和关键安全版本齐全'
     ;;
