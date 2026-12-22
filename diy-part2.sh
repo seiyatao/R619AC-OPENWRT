@@ -50,8 +50,16 @@ clone_at() {
   git -C "$destination" checkout -q --detach FETCH_HEAD
 }
 
-clone_at https://github.com/sirpdboy/luci-app-lucky.git \
-  31f068051de9798c0fb8f3e1d8e32310b4063e5d package/lucky
+clone_at https://github.com/gdy666/luci-app-lucky.git \
+  6a45642e369c70d8eb4ecb7aba092e2787d42dfb package/lucky
+
+# 固定 R619AC 的 ARMv7 核心包校验值，避免上游默认跳过校验。
+sed -i 's/^PKG_HASH:=skip$/PKG_HASH:=34761465b4b88f6a3f19c2190d68ca3bf963d9d347ed0bcd2f8a46a73c31ea09/' \
+  package/lucky/lucky/Makefile
+# 仅修改镜像内的默认配置，沿用旧目录；保留配置升级不覆盖用户开关。
+sed -i -e "s/option enabled '1'/option enabled '0'/" \
+  -e "s|option configdir '/etc/config/lucky.daji'|option configdir '/etc/lucky'|" \
+  package/lucky/lucky/files/luckyuci
 
 # 翻译由同一份 Passwall 源码编译成原生 APK，不在开机时下载或安装 IPK。
 test -s feeds/passwall_luci/luci-app-passwall/po/zh_Hans/passwall.po

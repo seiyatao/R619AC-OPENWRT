@@ -18,7 +18,7 @@ class BuildChecksTest(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.config = (REPO / ".config").read_text(encoding="utf-8")
-        self.config += "\nCONFIG_USE_APK=y\n"
+        self.config += "\nCONFIG_USE_APK=y\nCONFIG_arm_v7=y\n"
         self.write(".config", self.config)
         self.write("target/linux/ipq40xx/Makefile", "KERNEL_PATCHVER:=6.12\n")
         self.write("target/linux/generic/kernel-6.12",
@@ -28,6 +28,11 @@ class BuildChecksTest(unittest.TestCase):
         self.write("feeds/packages/lang/golang/golang1.27/Makefile", "GO_VERSION_PATCH:=5\n")
         self.write("package/feeds/passwall_packages/xray-core/Makefile", "PKG_VERSION:=26.10.21\n")
         self.write("feeds/passwall_luci/luci-app-passwall/po/zh_Hans/passwall.po", 'msgid "test"\n')
+        self.write("package/lucky/lucky/Makefile",
+                   "PKG_HASH:=34761465b4b88f6a3f19c2190d68ca3bf963d9d347ed0bcd2f8a46a73c31ea09\n")
+        self.write("package/lucky/lucky/files/luckyuci",
+                   "config lucky\n  option enabled '0'\n  option configdir '/etc/lucky'\n")
+        self.write("package/lucky/luci-app-lucky/po/zh_Hans/lucky.po", 'msgid "test"\n')
         self.write("feeds/packages/net/samba4/Makefile",
                    "PKG_VERSION:=4.22.11\n"
                    "PKG_HASH:=d569b298a81cc212a39e9d1813bc4ca5c71ac93c4ceb2eec03db178096958d00\n")
@@ -58,6 +63,8 @@ class BuildChecksTest(unittest.TestCase):
         packages.update({
             "apk-mbedtls": "3.0.3-r1",
             "kernel": "6.12.122~0123456789abcdef-r1",
+            "lucky": "3.5.0-r1",
+            "luci-app-lucky": "3.0.0-r31",
             "uhttpd": "2026.11.05~93b05e0b-r3",
             "uhttpd-mod-ubus": "2026.11.05~93b05e0b-r3",
             "odhcpd-ipv6only": "2026.12.14~f2d9ebda-r1",
@@ -104,6 +111,20 @@ class BuildChecksTest(unittest.TestCase):
     def test_missing_lucky_is_rejected(self):
         self.write(".config", self.config.replace("CONFIG_PACKAGE_luci-app-lucky=y", ""))
         self.assertNotEqual(self.run_check().returncode, 0)
+
+    def test_unverified_lucky_is_rejected(self):
+        self.write("package/lucky/lucky/Makefile", "PKG_HASH:=skip\n")
+        result = self.run_check()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Lucky ARMv7", result.stderr)
+
+    def test_previous_lucky_packages_are_rejected(self):
+        for package, version in (("lucky", "2.27.2-r1"), ("luci-app-lucky", "3.0.3-r15")):
+            with self.subTest(package=package):
+                self.manifest(versions={package: version})
+                result = self.run_check("firmware")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Lucky", result.stderr)
 
     def test_old_kernel_source_is_rejected(self):
         self.write("target/linux/generic/kernel-6.12", "LINUX_VERSION-6.12 = .113\n")

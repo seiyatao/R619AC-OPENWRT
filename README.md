@@ -21,6 +21,7 @@ GitHub 编译、组件及版本校验通过后发布为 Pre-release，不代表�
 | **包管理器** | APK；不能安装原来的 24.10 IPK 包 |
 | **默认 WiFi** | 新生成的双频热点默认开启，SSID `OpenWrt`，无密码，仅供首次配置；保留配置升级沿用原设置 |
 | **Passwall / Xray** | `26.10.22-r2` / `26.10.21`，中文与主程序同源码编译 |
+| **Lucky** | [官方核心 3.5.0](https://github.com/gdy666/lucky/releases/tag/v3.5.0)（ARMv7）及 [官方 LuCI 3.0.0-r31](https://github.com/gdy666/luci-app-lucky/tree/6a45642e369c70d8eb4ecb7aba092e2787d42dfb)，两者独立编号 |
 | **Go** | 官方 packages feed 的 `1.27.5`，用于编译 Xray |
 
 ### 新版本变化与兼容性
@@ -161,6 +162,9 @@ f3750539a32a277496a996a92b036e1611e6db9656319146d36816ed97eb994e
 - 如果网口、无线或存储异常，先保存日志并使用已知可用固件回退，不反复强刷。
 
 #### 已正常运行本仓库 25.12 后的日常升级
+
+从 Lucky 2.x 升级前，在旧版 Lucky 后台导出配置，并单独备份 `/etc/config/lucky` 和 `/etc/lucky/`。
+本版沿用 `/etc/lucky` 目录，新安装默认不启动 Lucky。回退时使用升级前的原始备份，不要用 3.x 数据覆盖旧版。
 
 同分支后续小版本通常可以在 LuCI 中使用本机型 `sysupgrade.bin` 升级，无需每次重新进入 OpBoot。
 仍须先备份、核对该次发布说明并通过镜像兼容性检查；涉及基础版本、内核或分区布局变化时，以对应迁移说明为准。

@@ -132,6 +132,8 @@ jobs:
             echo "$package: $(git -C "package/$package" rev-parse HEAD)"
           done
           echo 'Go: 1.27.5 (official packages feed)'
+          echo 'Lucky: 3.5.0-r1 (ARMv7), luci-app-lucky: 3.0.0-r31 (gdy666)'
+          grep '^PKG_HASH:=' package/lucky/lucky/Makefile | sed 's/^PKG_HASH:=/Lucky SHA256: /'
           echo 'Samba: 4.22.11 (same-branch security update; patches/packages/100-samba-4.22.11.patch)'
           sha256sum "$GITHUB_WORKSPACE"/patches/packages/*.patch \
             "$GITHUB_WORKSPACE"/patches/openwrt/*.patch
@@ -226,6 +228,7 @@ jobs:
         echo "5. 验证 LAN/WAN、双频 WiFi、Passwall、Lucky、硬盘挂载、共享、DLNA 和下载。" >> release.txt
         echo "" >> release.txt
         echo "### 维护修复" >> release.txt
+        echo "- Lucky 核心 3.5.0，作者官方 LuCI 3.0.0-r31。升级前单独导出旧版配置并备份 /etc/lucky/，保留原始备份以便回退。" >> release.txt
         echo "- 纳入官方 uHTTPd、DNSMasq、BusyBox、无线和 SSH 安全修复，使用 Go 1.27.5 编译现有 Xray。" >> release.txt
         echo "- Samba 更新至 4.22.11，补齐同分支安全修复。" >> release.txt
         echo "- 修正无效的 Passwall 官方 APK 源，补齐 LuCI 本机 HTTPS 证书生成依赖。" >> release.txt

@@ -47,6 +47,11 @@ check_config() {
     fail '出现已排除的组件'
   fi
   test -s feeds/passwall_luci/luci-app-passwall/po/zh_Hans/passwall.po || fail '缺少 Passwall 中文翻译源码'
+  grep -Fqx 'CONFIG_arm_v7=y' .config || fail 'Lucky 核心需要 ARMv7 目标'
+  grep -Fqx 'PKG_HASH:=34761465b4b88f6a3f19c2190d68ca3bf963d9d347ed0bcd2f8a46a73c31ea09' package/lucky/lucky/Makefile || fail 'Lucky ARMv7 核心校验值不正确'
+  test -s package/lucky/luci-app-lucky/po/zh_Hans/lucky.po || fail '缺少 Lucky 中文翻译源码'
+  grep -Fq "option configdir '/etc/lucky'" package/lucky/lucky/files/luckyuci || fail 'Lucky 默认配置目录不正确'
+  grep -Fq "option enabled '0'" package/lucky/lucky/files/luckyuci || fail 'Lucky 不应默认开启'
   grep -qx 'GO_DEFAULT_VERSION:=1.27' feeds/packages/lang/golang/golang-values.mk || fail 'Go 默认工具链不正确'
   grep -qx 'GO_VERSION_PATCH:=5' feeds/packages/lang/golang/golang1.27/Makefile || fail 'Go 安全更新版本不正确'
   grep -qx 'PKG_VERSION:=26.10.21' package/feeds/passwall_packages/xray-core/Makefile || fail 'Xray 版本不正确'
@@ -85,6 +90,8 @@ case "${1:-config}" in
     ((${#manifests[@]} > 0)) || fail '没有生成软件包清单'
     for manifest in "${manifests[@]}"; do
       check_kernel_version "$(awk '$1 == "kernel" && $2 == "-" { print $3; exit }' "$manifest")"
+      grep -Fqx 'lucky - 3.5.0-r1' "$manifest" || fail 'Lucky 核心版本必须为 3.5.0-r1'
+      grep -Fqx 'luci-app-lucky - 3.0.0-r31' "$manifest" || fail 'Lucky LuCI 必须为作者官方版 3.0.0-r31'
       for package in apk-mbedtls "${required_packages[@]}"; do
         awk -v name="$package" '$1 == name && $2 == "-" { found=1 } END { exit !found }' "$manifest" || fail "产物缺少组件：$package"
       done
