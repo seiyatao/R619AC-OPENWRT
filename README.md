@@ -20,7 +20,9 @@ GitHub 编译、组件及版本校验通过后发布为 Pre-release，不代表�
 | **架构** | Qualcomm IPQ4019 (`ipq40xx/generic` / `arm_cortex-a7_neon-vfpv4`) |
 | **包管理器** | APK；不能安装原来的 24.10 IPK 包 |
 | **默认 WiFi** | 新生成的双频热点默认开启，SSID `OpenWrt`，无密码，仅供首次配置；保留配置升级沿用原设置 |
-| **Passwall / Xray** | `26.10.22-r2` / `26.10.21`，中文与主程序同源码编译 |
+| **Passwall / Xray** | `26.12.13-r1` / `26.11.9-r1`，Passwall 中文与主程序同源码编译 |
+| **SmartDNS** | `48.5-r1`，LuCI 沿用 OpenWrt 官方版本 |
+| **内置分流库** | Loyalsoldier GeoIP `202612170015`、GeoSite `202612212203` |
 | **Lucky** | [官方核心 3.5.0](https://github.com/gdy666/lucky/releases/tag/v3.5.0)（ARMv7）及 [官方 LuCI 3.0.0-r31](https://github.com/gdy666/luci-app-lucky/tree/6a45642e369c70d8eb4ecb7aba092e2787d42dfb)，两者独立编号 |
 | **Go** | 官方 packages feed 的 `1.27.5`，用于编译 Xray |
 
@@ -57,7 +59,8 @@ GitHub 编译、组件及版本校验通过后发布为 Pre-release，不代表�
 
 - 官方主源码固定发行标签，所有官方 feeds 沿用该标签的 `feeds.conf.default` 固定提交。
 - Passwall、配套核心和 Lucky 均固定提交，详见 `diy-part1.sh` 和 `diy-part2.sh`。
-- SmartDNS 和其管理界面使用官方 feed，去掉旧 LEDE 分支及开机安装中文 IPK 的方式。
+- 保留 Passwall 软件包源的原提交，仅通过 [定向补丁](patches/passwall/100-core-and-geodata.patch) 更新 Xray、
+  SmartDNS 和两份分流数据的版本及 SHA256。SmartDNS 管理界面仍来自 OpenWrt 官方 LuCI 源。
 - `make defconfig` 后检查必需组件，防止未知配置被静默移除。
 - 发布前检查固件 manifest 中的 `6.12.122` 内核、必需组件以及 uhttpd、ubus 模块、odhcpd、wpad、
   DNSMasq、BusyBox、Dropbear、OpenSSL、Mbed TLS、Xray 等组件版本。
@@ -195,6 +198,7 @@ f3750539a32a277496a996a92b036e1611e6db9656319146d36816ed97eb994e
 ├── scripts/prepare-packages.sh      # 应用固定基线的软件包修复
 ├── patches/packages/                # Samba 安全升级、Transmission 挂载保护补丁
 ├── patches/openwrt/                 # 官方无线模板的默认开启补丁
+├── patches/passwall/                # Xray、SmartDNS 和分流数据库更新
 ├── files/                           # 首次启动修复及运行保护脚本
 └── README.md                        # 本文件
 ```

@@ -31,16 +31,19 @@ UCI
 exit 0
 EOF
 
-# Xray 26.10.21 的 go.mod 要求 Go 1.27，使用官方 feed 的原生多版本工具链。
+# 仅更新三个包的源码和规则数据，不切换整个 Passwall 软件包源。
+patch --batch --forward --fuzz=0 -p1 -d feeds/passwall_packages < "$repo_dir/patches/passwall/100-core-and-geodata.patch"
+
+# Xray 26.11.9 的 go.mod 要求 Go 1.27，使用官方 feed 的原生多版本工具链。
 test -f feeds/packages/lang/golang/golang1.27/Makefile
 sed -i 's/^GO_DEFAULT_VERSION:=.*/GO_DEFAULT_VERSION:=1.27/' feeds/packages/lang/golang/golang-values.mk
 
 # 强制选择 Passwall 配套核心，防止同名包落到官方版本。
 rm -rf feeds/packages/net/xray-core
 rm -rf package/feeds/packages/xray-core
-./scripts/feeds install -p passwall_packages -f xray-core
+./scripts/feeds install -p passwall_packages -f xray-core smartdns
 
-# SmartDNS 及其 LuCI 使用官方 feeds；仅补充官方缺少的 Lucky。
+# SmartDNS 的 LuCI 沿用官方 feed；Lucky 单独固定到作者仓库。
 clone_at() {
   local url="$1" revision="$2" destination="$3"
   test ! -e "$destination"

@@ -26,7 +26,11 @@ class BuildChecksTest(unittest.TestCase):
                    "LINUX_KERNEL_HASH-6.12.122 = 9996dbb27157f37ead16b49d64fef540a5a49e87165aeb129dd088d1dfc18f3a\n")
         self.write("feeds/packages/lang/golang/golang-values.mk", "GO_DEFAULT_VERSION:=1.27\n")
         self.write("feeds/packages/lang/golang/golang1.27/Makefile", "GO_VERSION_PATCH:=5\n")
-        self.write("package/feeds/passwall_packages/xray-core/Makefile", "PKG_VERSION:=26.10.21\n")
+        self.write("feeds/passwall_luci/luci-app-passwall/Makefile", "PKG_VERSION:=26.12.13\nPKG_RELEASE:=1\n")
+        self.write("package/feeds/passwall_packages/xray-core/Makefile", "PKG_VERSION:=26.11.9\n")
+        self.write("package/feeds/passwall_packages/smartdns/Makefile", "PKG_VERSION:=48.5\n")
+        self.write("feeds/passwall_packages/v2ray-geodata/Makefile",
+                   "GEOIP_VER:=202612170015\nGEOSITE_VER:=202612212203\n")
         self.write("feeds/passwall_luci/luci-app-passwall/po/zh_Hans/passwall.po", 'msgid "test"\n')
         self.write("package/lucky/lucky/Makefile",
                    "PKG_HASH:=34761465b4b88f6a3f19c2190d68ca3bf963d9d347ed0bcd2f8a46a73c31ea09\n")
@@ -74,8 +78,11 @@ class BuildChecksTest(unittest.TestCase):
             "dropbear": "2026.95-r2",
             "libopenssl3": "3.5.10-r1",
             "libmbedtls21": "3.6.8-r1",
-            "xray-core": "26.10.21-r1",
-            "luci-app-passwall": "26.10.22-r2",
+            "xray-core": "26.11.9-r1",
+            "luci-app-passwall": "26.12.13-r1",
+            "smartdns": "48.5-r1",
+            "v2ray-geoip": "202612170015.1",
+            "v2ray-geosite": "202612212203.1",
             "samba4-server": "4.22.11-r1",
             "samba4-libs": "4.22.11-r1",
             "samba4-utils": "4.22.11-r1",
@@ -106,11 +113,23 @@ class BuildChecksTest(unittest.TestCase):
         self.assertTrue(updated.endswith(feeds))
         self.assertEqual(updated.count("src-git passwall_packages "), 1)
         self.assertEqual(updated.count("src-git passwall_luci "), 1)
+        self.assertIn("openwrt-passwall.git^e4b4564e867e170708c122ab21481b4966401afd", updated)
+        self.assertIn("openwrt-passwall-packages.git^d3230c7645d8f046039c84161c9384ae81a294f2", updated)
         self.assertEqual(kernel.read_bytes(), original)
 
     def test_missing_lucky_is_rejected(self):
         self.write(".config", self.config.replace("CONFIG_PACKAGE_luci-app-lucky=y", ""))
         self.assertNotEqual(self.run_check().returncode, 0)
+
+    def test_previous_proxy_packages_are_rejected(self):
+        for package, version in (("luci-app-passwall", "26.10.22-r2"),
+                                 ("xray-core", "26.10.21-r1"), ("smartdns", "48.4-r1"),
+                                 ("v2ray-geoip", "202610190920.1"), ("v2ray-geosite", "202610202206.1")):
+            with self.subTest(package=package):
+                self.manifest(versions={package: version})
+                result = self.run_check("firmware")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(package, result.stderr)
 
     def test_unverified_lucky_is_rejected(self):
         self.write("package/lucky/lucky/Makefile", "PKG_HASH:=skip\n")

@@ -132,10 +132,13 @@ jobs:
             echo "$package: $(git -C "package/$package" rev-parse HEAD)"
           done
           echo 'Go: 1.27.5 (official packages feed)'
+          echo 'Passwall: 26.12.13-r1, Xray: 26.11.9-r1, SmartDNS: 48.5-r1'
+          echo 'GeoIP: 202612170015.1, GeoSite: 202612212203.1 (Loyalsoldier)'
           echo 'Lucky: 3.5.0-r1 (ARMv7), luci-app-lucky: 3.0.0-r31 (gdy666)'
           grep '^PKG_HASH:=' package/lucky/lucky/Makefile | sed 's/^PKG_HASH:=/Lucky SHA256: /'
           echo 'Samba: 4.22.11 (same-branch security update; patches/packages/100-samba-4.22.11.patch)'
           sha256sum "$GITHUB_WORKSPACE"/patches/packages/*.patch \
+            "$GITHUB_WORKSPACE"/patches/passwall/*.patch \
             "$GITHUB_WORKSPACE"/patches/openwrt/*.patch
         } > build-sources.txt
 
@@ -229,7 +232,8 @@ jobs:
         echo "" >> release.txt
         echo "### 维护修复" >> release.txt
         echo "- Lucky 核心 3.5.0，作者官方 LuCI 3.0.0-r31。升级前单独导出旧版配置并备份 /etc/lucky/，保留原始备份以便回退。" >> release.txt
-        echo "- 纳入官方 uHTTPd、DNSMasq、BusyBox、无线和 SSH 安全修复，使用 Go 1.27.5 编译现有 Xray。" >> release.txt
+        echo "- Passwall 26.12.13-r1、Xray 26.11.9、SmartDNS 48.5；内置 GeoIP 202612170015、GeoSite 202612212203。" >> release.txt
+        echo "- 纳入官方 uHTTPd、DNSMasq、BusyBox、无线和 SSH 安全修复，使用 Go 1.27.5 编译 Xray。" >> release.txt
         echo "- Samba 更新至 4.22.11，补齐同分支安全修复。" >> release.txt
         echo "- 修正无效的 Passwall 官方 APK 源，补齐 LuCI 本机 HTTPS 证书生成依赖。" >> release.txt
         echo "- Transmission 增加外接存储挂载保护，仅停用未修改的 HAProxy 默认示例服务。" >> release.txt

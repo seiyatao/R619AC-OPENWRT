@@ -54,7 +54,12 @@ check_config() {
   grep -Fq "option enabled '0'" package/lucky/lucky/files/luckyuci || fail 'Lucky 不应默认开启'
   grep -qx 'GO_DEFAULT_VERSION:=1.27' feeds/packages/lang/golang/golang-values.mk || fail 'Go 默认工具链不正确'
   grep -qx 'GO_VERSION_PATCH:=5' feeds/packages/lang/golang/golang1.27/Makefile || fail 'Go 安全更新版本不正确'
-  grep -qx 'PKG_VERSION:=26.10.21' package/feeds/passwall_packages/xray-core/Makefile || fail 'Xray 版本不正确'
+  grep -Fqx 'PKG_VERSION:=26.12.13' feeds/passwall_luci/luci-app-passwall/Makefile || fail 'Passwall 版本不正确'
+  grep -Fqx 'PKG_RELEASE:=1' feeds/passwall_luci/luci-app-passwall/Makefile || fail 'Passwall 修订号不正确'
+  grep -Fqx 'PKG_VERSION:=26.11.9' package/feeds/passwall_packages/xray-core/Makefile || fail 'Xray 版本不正确'
+  grep -Fqx 'PKG_VERSION:=48.5' package/feeds/passwall_packages/smartdns/Makefile || fail 'SmartDNS 版本不正确'
+  grep -Fqx 'GEOIP_VER:=202612170015' feeds/passwall_packages/v2ray-geodata/Makefile || fail 'GeoIP 版本不正确'
+  grep -Fqx 'GEOSITE_VER:=202612212203' feeds/passwall_packages/v2ray-geodata/Makefile || fail 'GeoSite 版本不正确'
   test ! -e package/feeds/packages/xray-core || fail '仍有同名官方 Xray 包'
   grep -qx 'PKG_VERSION:=4.22.11' feeds/packages/net/samba4/Makefile || fail '未应用 Samba 安全更新'
   grep -qx 'PKG_HASH:=d569b298a81cc212a39e9d1813bc4ca5c71ac93c4ceb2eec03db178096958d00' feeds/packages/net/samba4/Makefile || fail 'Samba 源码校验值不正确'
@@ -92,6 +97,10 @@ case "${1:-config}" in
       check_kernel_version "$(awk '$1 == "kernel" && $2 == "-" { print $3; exit }' "$manifest")"
       grep -Fqx 'lucky - 3.5.0-r1' "$manifest" || fail 'Lucky 核心版本必须为 3.5.0-r1'
       grep -Fqx 'luci-app-lucky - 3.0.0-r31' "$manifest" || fail 'Lucky LuCI 必须为作者官方版 3.0.0-r31'
+      for expected in 'luci-app-passwall - 26.12.13-r1' 'xray-core - 26.11.9-r1' \
+        'smartdns - 48.5-r1' 'v2ray-geoip - 202612170015.1' 'v2ray-geosite - 202612212203.1'; do
+        grep -Fqx "$expected" "$manifest" || fail "缺少指定版本：$expected"
+      done
       for package in apk-mbedtls "${required_packages[@]}"; do
         awk -v name="$package" '$1 == name && $2 == "-" { found=1 } END { exit !found }' "$manifest" || fail "产物缺少组件：$package"
       done
@@ -104,8 +113,6 @@ case "${1:-config}" in
       check_version dropbear 2026.95-r2
       check_version libopenssl3 3.5.10
       check_version libmbedtls21 3.6.8
-      check_version xray-core 26.10.21
-      check_version luci-app-passwall 26.10.22-r2
       check_version samba4-server 4.22.11
       check_version samba4-libs 4.22.11
       check_version samba4-utils 4.22.11
